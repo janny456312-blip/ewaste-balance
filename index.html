@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Waste Balance — จำลองดุลได้–เสีย ขยะอิเล็กทรอนิกส์ไทย (MVSD V1.0)</title>
+  <!-- Google Fonts: Noto Sans Thai & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
+            num: ['Inter', '"Noto Sans Thai"', 'sans-serif']
+          },
+          colors: {
+            canvas: '#F8FAFC',
+            card: '#FFFFFF',
+            line: '#E2E8F0',
+            ink: '#0F172A',
+            muted: '#64748B',
+            brand: '#0F766E'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+    }
+    /* Custom minimalist range slider */
+    input[type="range"].clean-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].clean-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #0F766E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].clean-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"].clean-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #0F766E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+    }
+    /* Subtle tooltip for SVG charts */
+    .svg-tip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.94);
+      color: #FFFFFF;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transform: translate(-50%, -125%);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .svg-tip.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans">
+
+  <!-- =========================================================
+       1. MANDATORY REGISTRATION GATE (แสดงก่อนเข้าเกม)
+       ========================================================= -->
+  <div id="registrationGate" class="fixed inset-0 z-50 flex items-center justify-center bg-canvas px-4 py-8">
+    <div class="w-full max-w-md rounded-3xl border border-line bg-card p-7 shadow-sm sm:p-9">
+      <!-- Minimalist SVG Logo -->
+      <div class="mb-6 flex flex-col items-center text-center">
+        <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white shadow-sm">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18" />
+            <path d="M7 21h10" />
+            <path d="M5 7h14" />
+            <path d="M5 7l-2.5 5.5a3 3 0 0 0 5 0L5 7Z" />
+            <path d="M19 7l-2.5 5.5a3 3 0 0 0 5 0L19 7Z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">E-Waste Balance</h1>
+        <p class="mt-2 text-sm leading-relaxed text-muted">
+          เกมจำลองนโยบายดุลได้–เสีย จากงานวิจัยการนำเข้าขยะอิเล็กทรอนิกส์มายังประเทศไทย (MVSD V1.0)
+        </p>
+      </div>
+
+      <form id="registrationForm" class="space-y-4" novalidate>
+        <div>
+          <label for="gateName" class="mb-1.5 block text-xs font-medium text-muted">
+            ชื่อ-นามสกุล <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="gateName"
+            type="text"
+            placeholder="เช่น ณัฐธิดา ใจดี"
+            class="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="gateStudentId" class="mb-1.5 block text-xs font-medium text-muted">
+            รหัสนักศึกษา <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="gateStudentId"
+            type="text"
+            inputmode="numeric"
+            placeholder="เช่น 661234567"
+            class="tabular w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white"
+          />
+        </div>
+
+        <p id="gateError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"></p>
+
+        <button
+          type="submit"
+          class="w-full rounded-2xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+        >
+          เริ่มเล่น
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APP CONTAINER (แสดงหลังลงทะเบียนแล้ว)
+       ========================================================= -->
+  <div id="appShell" class="mx-auto hidden w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+
+    <!-- 2. TOP HEADER -->
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18" />
+            <path d="M7 21h10" />
+            <path d="M5 7h14" />
+            <path d="M5 7l-2.5 5.5a3 3 0 0 0 5 0L5 7Z" />
+            <path d="M19 7l-2.5 5.5a3 3 0 0 0 5 0L19 7Z" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-base font-bold leading-tight text-ink">E-Waste Balance</div>
+          <div class="text-xs text-muted">MVSD V1.0 · Thailand Policy Lab</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Player Badge -->
+        <div class="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3.5 py-1.5 text-xs text-ink">
+          <span id="playerBadge" class="font-medium">—</span>
+          <button
+            id="changePlayerBtn"
+            type="button"
+            class="border-l border-line pl-2 font-medium text-brand hover:underline"
+          >
+            เปลี่ยนชื่อ
+          </button>
+        </div>
+
+        <!-- Mode Toggle -->
+        <button
+          id="toggleModeBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-brand hover:text-brand sm:text-sm"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <path d="m7 14 4-4 4 4 5-6" />
+          </svg>
+          <span id="toggleModeText">ดูรายละเอียดวิชาการ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         3. SIMPLE PLAY MODE (Default Main View)
+         ========================================================= -->
+    <main id="simpleView" class="space-y-5">
+
+      <!-- Card A: Scenario + Balance + 2 Sliders -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-8">
+
+        <!-- 3 Scenario Pill Buttons -->
+        <div class="mb-6 flex flex-col items-center">
+          <p class="mb-3 text-sm text-muted">เลือกบรรยากาศการกำกับดูแล</p>
+          <div class="grid w-full max-w-md grid-cols-3 gap-1.5 rounded-full border border-line bg-canvas p-1">
+            <button data-scenario="ideal" type="button" class="scenario-btn rounded-full px-3 py-2 text-xs font-medium text-muted transition sm:text-sm">
+              คุมดีสุด
+            </button>
+            <button data-scenario="realistic" type="button" class="scenario-btn rounded-full bg-white px-3 py-2 text-xs font-semibold text-ink shadow-sm transition sm:text-sm">
+              สภาพจริง
+            </button>
+            <button data-scenario="adverse" type="button" class="scenario-btn rounded-full px-3 py-2 text-xs font-medium text-muted transition sm:text-sm">
+              คุมไม่อยู่
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Balance Card (Centerpiece) -->
+        <div id="balanceBox" class="mb-7 rounded-2xl border border-rose-200 bg-rose-50/70 p-5 text-center transition-colors sm:p-6">
+          <span id="statusBadge" class="inline-flex items-center rounded-full border border-rose-200 bg-white/90 px-3 py-1 text-xs font-semibold text-rose-700">
+            ประเทศขาดทุนสุทธิ
+          </span>
+
+          <div id="heroDeltaNB" class="tabular mt-3 text-4xl font-bold tracking-tight text-rose-700 sm:text-5xl">
+            -36.2 <span class="text-lg font-medium opacity-80">ล้านบาท/ปี</span>
+          </div>
+
+          <!-- Subtle Monte Carlo Chip (only in Realistic mode) -->
+          <div id="mcChipWrap" class="mt-2.5 flex justify-center">
+            <span class="tabular inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1 text-[11px] font-medium text-slate-700">
+              <span id="mcChipDot" class="h-2 w-2 rounded-full bg-rose-500"></span>
+              <span id="mcChipText">โอกาสขาดทุนสุทธิ (Monte Carlo 500 รอบ): —%</span>
+            </span>
+          </div>
+
+          <!-- Horizontal 2-Sided Balance Bar -->
+          <div class="mx-auto mt-6 max-w-lg space-y-3 text-left">
+            <div>
+              <div class="mb-1 flex items-baseline justify-between text-xs">
+                <span class="font-medium text-ink">รายได้ฝั่งเอกชน (Value Added)</span>
+                <span id="barBenefitVal" class="tabular font-semibold text-teal-700">13.4 ลบ.</span>
+              </div>
+              <div class="h-3 w-full overflow-hidden rounded-full bg-white/90">
+                <div id="barBenefitFill" class="h-full rounded-full bg-teal-600 transition-all duration-300" style="width: 27%;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1 flex items-baseline justify-between text-xs">
+                <span class="font-medium text-ink">ความเสียหายที่สังคมจ่าย (Social &amp; Environmental Cost)</span>
+                <span id="barCostVal" class="tabular font-semibold text-rose-700">49.6 ลบ.</span>
+              </div>
+              <div class="h-3 w-full overflow-hidden rounded-full bg-white/90">
+                <div id="barCostFill" class="h-full rounded-full bg-rose-600 transition-all duration-300" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1-Line Dynamic Thai Summary -->
+          <p id="dynamicSummary" class="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-slate-700">
+            นำเข้า 2,700 ตัน ที่ภาคทางการ 20.0% — เอกชนได้กำไร แต่ประเทศขาดทุนสุทธิ
+          </p>
+        </div>
+
+        <!-- Opportunity Cost / Visual Equivalent Box -->
+        <div id="oppCard" class="mb-8 rounded-2xl border border-rose-200/80 bg-rose-50/40 p-5 text-center transition-colors">
+          <p id="oppTitle" class="mb-4 text-xs font-semibold text-rose-800">
+            สิ่งที่ประเทศต้องจ่ายแลกไป (ค่าเสียโอกาส)
+          </p>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border border-slate-200/70 bg-white/90 px-3 py-3.5">
+              <div class="text-xl" aria-hidden="true">🏫</div>
+              <div id="oppEduVal" class="tabular mt-1 text-base font-bold text-rose-700">~2 แห่ง</div>
+              <div id="oppEduLbl" class="mt-0.5 text-[11px] text-muted">โรงเรียนขนาดเล็ก</div>
+            </div>
+            <div class="rounded-xl border border-slate-200/70 bg-white/90 px-3 py-3.5">
+              <div class="text-xl" aria-hidden="true">🏥</div>
+              <div id="oppHealthVal" class="tabular mt-1 text-base font-bold text-rose-700">~14 คัน</div>
+              <div id="oppHealthLbl" class="mt-0.5 text-[11px] text-muted">รถพยาบาลพร้อมอุปกรณ์</div>
+            </div>
+            <div class="rounded-xl border border-slate-200/70 bg-white/90 px-3 py-3.5">
+              <div class="text-xl" aria-hidden="true">🌳</div>
+              <div id="oppEnvVal" class="tabular mt-1 text-base font-bold text-rose-700">~36 โครงการ</div>
+              <div id="oppEnvLbl" class="mt-0.5 text-[11px] text-muted">ฟื้นฟูสิ่งแวดล้อมชุมชน</div>
+            </div>
+          </div>
+
+          <p class="mt-3 text-[11px] text-muted">
+            *เปรียบเทียบจากต้นทุนเฉลี่ยโดยประมาณ เพื่อสื่อสารขนาดผลกระทบให้เห็นภาพชัดเจน
+          </p>
+        </div>
+
+        <!-- 2 Clean Sliders ONLY -->
+        <div class="space-y-7">
+          <!-- Slider 1: Q -->
+          <div>
+            <div class="mb-2 flex items-baseline justify-between gap-2">
+              <label for="sliderQ" class="text-sm font-semibold text-ink">
+                ปริมาณที่เปิดให้นำเข้า (Q)
+              </label>
+              <span id="labelQ" class="tabular text-sm font-bold text-brand">2,700 ตัน/ปี</span>
+            </div>
+            <input id="sliderQ" class="clean-slider" type="range" min="0" max="100000" step="100" value="2700" />
+            <div class="mt-1.5 flex justify-between text-[11px] text-muted">
+              <span>0 ตัน (งดนำเข้า)</span>
+              <span>100,000 ตัน/ปี</span>
+            </div>
+          </div>
+
+          <!-- Slider 2: f with 98.6% amber marker -->
+          <div>
+            <div class="mb-2 flex items-baseline justify-between gap-2">
+              <label for="sliderF" class="text-sm font-semibold text-ink">
+                ความเข้มในการคุมเข้าโรงงานถูกกฎหมาย (f)
+              </label>
+              <span id="labelF" class="tabular text-sm font-bold text-brand">20.0%</span>
+            </div>
+            <div class="relative pt-5 pb-1">
+              <!-- Amber vertical breakeven marker at 98.6% -->
+              <div class="pointer-events-none absolute top-3.5 z-10 -translate-x-1/2" style="left: 98.6%;">
+                <div class="mb-1 whitespace-nowrap rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                  จุดคุ้มทุน 98.6%
+                </div>
+                <div class="mx-auto h-5 w-0.5 rounded bg-amber-500"></div>
+              </div>
+              <input id="sliderF" class="clean-slider" type="range" min="0" max="100" step="0.2" value="20" />
+            </div>
+            <div class="mt-1 flex justify-between text-[11px] text-muted">
+              <span>0% (ปล่อยหลุด)</span>
+              <span>100% (ถูกกฎหมายทั้งหมด)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card B: Clean Rating & Feedback Submission -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-8">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-ink">บันทึกผลและประเมิน (ส่งให้ผู้วิจัย)</h2>
+          <p class="mt-1 text-xs text-muted">
+            ระบบจะใช้ชื่อและรหัสนักศึกษาที่ลงทะเบียนไว้ (<span id="formPlayerRef" class="font-medium text-ink">—</span>) อัตโนมัติ
+          </p>
+        </div>
+
+        <!-- 1-10 Rating Buttons -->
+        <div class="mb-5">
+          <p class="mb-2.5 text-xs font-medium text-muted">
+            ความเข้าใจง่ายของเกมนี้ (1 = เข้าใจยากมาก · 10 = เข้าใจง่ายมาก)
+          </p>
+          <div id="ratingGroup" class="grid grid-cols-5 gap-2 sm:grid-cols-10"></div>
+        </div>
+
+        <!-- Feedback Textarea -->
+        <div class="mb-5">
+          <label for="feedbackInput" class="mb-1.5 block text-xs font-medium text-muted">
+            คำแนะนำ / ข้อเสนอแนะเพิ่มเติม
+          </label>
+          <textarea
+            id="feedbackInput"
+            rows="3"
+            placeholder="พิมพ์สิ่งที่ชอบหรือสิ่งที่อยากให้ปรับปรุง..."
+            class="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink outline-none transition focus:border-brand focus:bg-white"
+          ></textarea>
+        </div>
+
+        <button
+          id="submitFeedbackBtn"
+          type="button"
+          class="w-full rounded-2xl bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+        >
+          บันทึกผลคะแนนและคำแนะนำ
+        </button>
+
+        <div id="submitNotice" class="mt-3 hidden rounded-xl px-4 py-3 text-xs leading-relaxed"></div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         4. ACADEMIC MODE (Toggled via "ดูรายละเอียดวิชาการ")
+         ========================================================= -->
+    <main id="academicView" class="hidden space-y-5">
+
+      <!-- KPI Strip -->
+      <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div class="rounded-2xl border border-line bg-card p-4">
+          <div class="text-[11px] text-muted">ปริมาณนำเข้า (Q)</div>
+          <div id="kpiQ" class="tabular mt-1 text-base font-bold text-ink">2,700</div>
+          <div class="text-[10px] text-muted">ตัน/ปี</div>
+        </div>
+        <div class="rounded-2xl border border-line bg-card p-4">
+          <div class="text-[11px] text-muted">ภาคทางการ (f)</div>
+          <div id="kpiF" class="tabular mt-1 text-base font-bold text-ink">20.0%</div>
+          <div class="text-[10px] text-muted">Formal Share</div>
+        </div>
+        <div class="rounded-2xl border border-line bg-card p-4">
+          <div class="text-[11px] text-muted">มูลค่าเพิ่ม (VA)</div>
+          <div id="kpiVA" class="tabular mt-1 text-base font-bold text-teal-700">12.1 ลบ.</div>
+          <div class="text-[10px] text-muted">ต่อปี</div>
+        </div>
+        <div class="rounded-2xl border border-line bg-card p-4">
+          <div class="text-[11px] text-muted">ต้นทุนสังคมรวม</div>
+          <div id="kpiCost" class="tabular mt-1 text-base font-bold text-rose-700">49.6 ลบ.</div>
+          <div class="text-[10px] text-muted">Cr + Ce + Cg</div>
+        </div>
+        <div class="rounded-2xl border border-line bg-card p-4">
+          <div class="text-[11px] text-muted">สุทธิ (ΔNB)</div>
+          <div id="kpiNB" class="tabular mt-1 text-base font-bold text-rose-700">-36.2 ลบ.</div>
+          <div class="text-[10px] text-muted">Social CBA</div>
+        </div>
+        <div class="rounded-2xl border border-line bg-card p-4">
+          <div class="text-[11px] text-muted">จุดคุ้มทุน (f*)</div>
+          <div id="kpiFStar" class="tabular mt-1 text-base font-bold text-amber-700">98.63%</div>
+          <div class="text-[10px] text-muted">Breakeven</div>
+        </div>
+      </section>
+
+      <!-- Inline SVG Chart 1: Policy Breakeven -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6">
+        <h2 class="text-sm font-bold text-ink">1. กราฟจุดคุ้มทุนเชิงนโยบาย (Policy Breakeven: ΔNB vs f)</h2>
+        <p class="mb-3 text-xs text-muted">เปรียบเทียบ ΔNB (ล้านบาท/ปี) ตามสัดส่วนภาคทางการ 0%–100% ณ ปริมาณ Q ปัจจุบัน</p>
+        <div class="overflow-x-auto">
+          <svg id="chartBreakeven" viewBox="0 0 720 260" class="h-auto w-full"></svg>
+        </div>
+      </section>
+
+      <!-- Inline SVG Chart 2: Cost Shifting Breakdown -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6">
+        <h2 class="text-sm font-bold text-ink">2. โครงสร้างต้นทุนและผลประโยชน์ (Cost Shifting Breakdown)</h2>
+        <p class="mb-3 text-xs text-muted">เปรียบเทียบมูลค่าเพิ่มเอกชน (VA) กับความเสียหายภาคไม่ทางการ ภาคทางการ และต้นทุนรวม</p>
+        <div class="overflow-x-auto">
+          <svg id="chartBreakdown" viewBox="0 0 720 250" class="h-auto w-full"></svg>
+        </div>
+      </section>
+
+      <!-- Inline SVG Chart 3: Monte Carlo 500 Runs -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-ink">3. การกระจายตัวความเสี่ยง (Monte Carlo 500 รอบ)</h2>
+            <p class="text-xs text-muted">จำลองความผันผวนของ ΔNB ภายใต้สถานการณ์สภาพจริง (Realistic)</p>
+          </div>
+          <button id="resimMcBtn" type="button" class="rounded-full border border-line bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-brand hover:text-brand">
+            สุ่มจำลองใหม่
+          </button>
+        </div>
+        <div class="mb-3 flex flex-wrap gap-2 text-xs">
+          <span class="tabular rounded-full border border-line bg-canvas px-3 py-1">ค่าเฉลี่ย: <strong id="mcMean">—</strong></span>
+          <span class="tabular rounded-full border border-line bg-canvas px-3 py-1">P5–P95: <strong id="mcRange">—</strong></span>
+          <span class="tabular rounded-full border border-line bg-canvas px-3 py-1">P(ΔNB &lt; 0): <strong id="mcProb">—</strong></span>
+        </div>
+        <div class="overflow-x-auto">
+          <svg id="chartMonteCarlo" viewBox="0 0 720 240" class="h-auto w-full"></svg>
+        </div>
+      </section>
+
+      <!-- Comparison Table -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6">
+        <h2 class="mb-3 text-sm font-bold text-ink">ตารางเปรียบเทียบ 3 สถานการณ์ ณ ค่า Q และ f ปัจจุบัน</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-line bg-canvas text-muted">
+                <th class="px-3 py-2.5 text-left font-semibold">สถานการณ์</th>
+                <th class="px-3 py-2.5 text-right font-semibold">VA</th>
+                <th class="px-3 py-2.5 text-right font-semibold">ES</th>
+                <th class="px-3 py-2.5 text-right font-semibold">Cr</th>
+                <th class="px-3 py-2.5 text-right font-semibold">Ce</th>
+                <th class="px-3 py-2.5 text-right font-semibold">Cg</th>
+                <th class="px-3 py-2.5 text-right font-semibold">ΔNB</th>
+                <th class="px-3 py-2.5 text-right font-semibold">f*</th>
+              </tr>
+            </thead>
+            <tbody id="scenarioTableBody" class="divide-y divide-line"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Model Equations & Opportunity Cost Benchmark Assumptions -->
+      <section class="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6">
+        <h2 class="mb-3 text-sm font-bold text-ink">สมการแบบจำลองหลัก (MVSD V1.0)</h2>
+        <div class="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+          <div class="rounded-xl border border-line bg-canvas px-4 py-2.5">
+            <div class="text-[11px] text-muted">ผลประโยชน์สุทธิทางสังคม</div>
+            <div class="tabular font-semibold text-ink">ΔNB = (VA + ES) − (Cr + Ce + Cg)</div>
+          </div>
+          <div class="rounded-xl border border-line bg-canvas px-4 py-2.5">
+            <div class="text-[11px] text-muted">มูลค่าเพิ่มเอกชน</div>
+            <div class="tabular font-semibold text-ink">VA = Q × va_unit</div>
+          </div>
+          <div class="rounded-xl border border-line bg-canvas px-4 py-2.5">
+            <div class="text-[11px] text-muted">ค่าเสียหายเฉลี่ยถ่วงน้ำหนัก</div>
+            <div class="tabular font-semibold text-ink">d_eff(f) = f·d_formal + (1−f)·d_informal</div>
+          </div>
+          <div class="rounded-xl border border-line bg-canvas px-4 py-2.5">
+            <div class="text-[11px] text-muted">ต้นทุนสิ่งแวดล้อม / กำจัดกาก / ภาครัฐ</div>
+            <div class="tabular font-semibold text-ink">Ce = Q·d_eff · Cr = Q·r_res·c_disp · Cg = c_fixed + Q·c_var</div>
+          </div>
+        </div>
+
+        <h3 class="mb-2.5 mt-6 text-sm font-bold text-ink">สมมติฐานเกณฑ์เปรียบเทียบค่าเสียโอกาส (Opportunity Cost Benchmarks)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-line bg-canvas text-muted">
+                <th class="px-3 py-2 text-left font-semibold">หมวดหมู่</th>
+                <th class="px-3 py-2 text-left font-semibold">รายการอ้างอิง</th>
+                <th class="px-3 py-2 text-right font-semibold">ต้นทุนเฉลี่ยโดยประมาณ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <tr>
+                <td class="px-3 py-2 font-medium">🏫 ด้านการศึกษา</td>
+                <td class="px-3 py-2 text-muted">โรงเรียนขนาดเล็ก (หาก |ΔNB| &lt; 15 ลบ. แสดงเป็นทุนการศึกษา)</td>
+                <td class="tabular px-3 py-2 text-right font-medium">15,000,000 บาท/แห่ง</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-medium">🏫 ด้านการศึกษา (ย่อย)</td>
+                <td class="px-3 py-2 text-muted">ทุนการศึกษา</td>
+                <td class="tabular px-3 py-2 text-right font-medium">20,000 บาท/ทุน</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-medium">🏥 ด้านสาธารณสุข</td>
+                <td class="px-3 py-2 text-muted">รถพยาบาลพร้อมอุปกรณ์ช่วยชีวิต</td>
+                <td class="tabular px-3 py-2 text-right font-medium">2,500,000 บาท/คัน</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-medium">🌳 ด้านสิ่งแวดล้อมชุมชน</td>
+                <td class="px-3 py-2 text-muted">โครงการฟื้นฟูสิ่งแวดล้อมชุมชน</td>
+                <td class="tabular px-3 py-2 text-right font-medium">1,000,000 บาท/โครงการ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mt-8 text-center text-[11px] text-muted">
+      E-Waste Balance · ต้นแบบระบบสนับสนุนการตัดสินใจ (DSS) งานวิจัยขยะอิเล็กทรอนิกส์ประเทศไทย (MVSD V1.0)
+    </footer>
+  </div>
+
+  <!-- Global SVG Tooltip -->
+  <div id="svgTip" class="svg-tip"></div>
+
+  <script>
+    // =========================================================================
+    // GOOGLE SHEETS WEB APP URL (นำ URL จาก Google Apps Script มาวางตรงนี้)
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = 'YOUR_WEB_APP_URL_HERE';
+
+    // =========================================================================
+    // 1. MVSD V1.0 MODEL PARAMETERS & STATE
+    // =========================================================================
+    const BASE_PARAMS = {
+      va_unit: 4466,
+      es_unit: 500,
+      r_res: 0.07,
+      c_disp: 6000,
+      d_formal: 3500,
+      d_informal: 20560.675,
+      c_fixed_g: 15000000,
+      c_var_g: 512.27
+    };
+
+    const SCENARIOS = {
+      ideal: { label: 'คุมดีสุด', color: '#0F766E', vaMult: 1.10, dmgMult: 0.75, rFactor: 5 / 7, cgMult: 0.85 },
+      realistic: { label: 'สภาพจริง', color: '#0F172A', vaMult: 1.00, dmgMult: 1.00, rFactor: 1.00, cgMult: 1.00 },
+      adverse: { label: 'คุมไม่อยู่', color: '#BE123C', vaMult: 0.85, dmgMult: 1.30, rFactor: 10 / 7, cgMult: 1.25 }
+    };
+
+    const state = {
+      name: '',
+      studentId: '',
+      scenario: 'realistic',
+      Q: 2700,
+      f: 0.20,
+      rating: null,
+      academicMode: false,
+      mcSeed: 202612
+    };
+
+    // =========================================================================
+    // 2. MODEL COMPUTATION & MONTE CARLO (500 RUNS)
+    // =========================================================================
+    function computeModel(Q, f, scenarioId) {
+      if (Q <= 0) {
+        return { Q: 0, f, VA: 0, ES: 0, benefit: 0, Cr: 0, Ce: 0, CeFormal: 0, CeInformal: 0, Cg: 0, cost: 0, deltaNB: 0, fStar: null };
+      }
+      const s = SCENARIOS[scenarioId];
+      const va = BASE_PARAMS.va_unit * s.vaMult;
+      const es = BASE_PARAMS.es_unit;
+      const rRes = Math.min(1, BASE_PARAMS.r_res * s.rFactor);
+      const dFor = BASE_PARAMS.d_formal * s.dmgMult;
+      const dInf = BASE_PARAMS.d_informal * s.dmgMult;
+      const cFixed = BASE_PARAMS.c_fixed_g * s.cgMult;
+      const cVar = BASE_PARAMS.c_var_g * s.cgMult;
+
+      const VA = Q * va;
+      const ES = Q * es;
+      const benefit = VA + ES;
+      const Cr = Q * rRes * BASE_PARAMS.c_disp;
+      const CeFormal = Q * f * dFor;
+      const CeInformal = Q * (1 - f) * dInf;
+      const Ce = CeFormal + CeInformal;
+      const Cg = cFixed + Q * cVar;
+      const cost = Cr + Ce + Cg;
+      const deltaNB = benefit - cost;
+
+      const targetDeff = (va + es) - (rRes * BASE_PARAMS.c_disp) - (cFixed / Q + cVar);
+      const denom = dInf - dFor;
+      const fStar = denom > 0 ? (dInf - targetDeff) / denom : null;
+
+      return { Q, f, VA, ES, benefit, Cr, Ce, CeFormal, CeInformal, Cg, cost, deltaNB, fStar };
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function normalRand(rand) {
+      let u = 0, v = 0;
+      while (u === 0) u = rand();
+      while (v === 0) v = rand();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+
+    function randMult(rand, spread) {
+      const z = normalRand(rand) * (spread / 2.2);
+      return 1 + Math.max(-spread, Math.min(spread, z));
+    }
+
+    function runMonteCarlo(Q, f, seed, runs = 500) {
+      if (Q <= 0) return { samples: [], mean: 0, p5: 0, p95: 0, probNeg: 0 };
+      const rand = mulberry32(seed);
+      const samples = new Array(runs);
+      let neg = 0, sum = 0;
+
+      for (let i = 0; i < runs; i++) {
+        const va = BASE_PARAMS.va_unit * randMult(rand, 0.12);
+        const dInf = BASE_PARAMS.d_informal * randMult(rand, 0.20);
+        const dFor = BASE_PARAMS.d_formal * randMult(rand, 0.15);
+        const rRes = Math.min(1, BASE_PARAMS.r_res * randMult(rand, 0.20));
+        const cDisp = BASE_PARAMS.c_disp * randMult(rand, 0.15);
+
+        const nbM = (
+          Q * va +
+          Q * BASE_PARAMS.es_unit -
+          (Q * rRes * cDisp + Q * (f * dFor + (1 - f) * dInf) + BASE_PARAMS.c_fixed_g + Q * BASE_PARAMS.c_var_g)
+        ) / 1e6;
+
+        samples[i] = nbM;
+        sum += nbM;
+        if (nbM < 0) neg++;
+      }
+
+      const sorted = samples.slice().sort((a, b) => a - b);
+      return {
+        samples,
+        mean: sum / runs,
+        p5: sorted[Math.floor(runs * 0.05)],
+        p95: sorted[Math.floor(runs * 0.95)],
+        probNeg: (neg / runs) * 100
+      };
+    }
+
+    // Format helpers
+    const fmtM = (baht, d = 1) => (baht / 1e6).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtN = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    // Tooltip helpers
+    const tipEl = document.getElementById('svgTip');
+    function bindTooltips(svgEl) {
+      svgEl.querySelectorAll('[data-tip]').forEach((el) => {
+        el.style.cursor = 'pointer';
+        el.addEventListener('mouseenter', (e) => {
+          tipEl.textContent = el.getAttribute('data-tip');
+          tipEl.style.left = e.clientX + 'px';
+          tipEl.style.top = e.clientY + 'px';
+          tipEl.classList.add('show');
+        });
+        el.addEventListener('mousemove', (e) => {
+          tipEl.style.left = e.clientX + 'px';
+          tipEl.style.top = e.clientY + 'px';
+        });
+        el.addEventListener('mouseleave', () => tipEl.classList.remove('show'));
+      });
+    }
+
+    // =========================================================================
+    // 3. INLINE SVG CHARTS (ACADEMIC MODE)
+    // =========================================================================
+    function renderBreakevenSvg() {
+      const svg = document.getElementById('chartBreakeven');
+      const W = 720, H = 260, pad = { t: 22, r: 24, b: 38, l: 64 };
+      const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+
+      const keys = ['ideal', 'realistic', 'adverse'];
+      let minY = 0, maxY = 0;
+      const lines = keys.map((k) => {
+        const pts = [];
+        for (let i = 0; i <= 40; i++) {
+          const f = i / 40;
+          const v = computeModel(state.Q, f, k).deltaNB / 1e6;
+          if (v < minY) minY = v;
+          if (v > maxY) maxY = v;
+          pts.push({ f, v });
+        }
+        return { k, pts };
+      });
+
+      if (minY === maxY) { minY = -20; maxY = 20; }
+      else { const sp = maxY - minY; minY -= sp * 0.1; maxY += sp * 0.12; }
+
+      const x = (f) => pad.l + f * pW;
+      const y = (v) => pad.t + pH - ((v - minY) / (maxY - minY)) * pH;
+      const y0 = y(0);
+
+      let out = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = minY + ((maxY - minY) * i) / 4;
+        const yy = y(v);
+        out += `<line x1="${pad.l}" y1="${yy}" x2="${W - pad.r}" y2="${yy}" stroke="#E2E8F0" stroke-width="1"/>`;
+        out += `<text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#64748B" class="tabular">${fmtN(v, 0)}</text>`;
+      }
+      [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+        out += `<text x="${x(f)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#64748B" class="tabular">${Math.round(f * 100)}%</text>`;
+      });
+
+      out += `<line x1="${pad.l}" y1="${y0}" x2="${W - pad.r}" y2="${y0}" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4,4"/>`;
+      lines.forEach((l) => {
+        const sc = SCENARIOS[l.k];
+        const d = l.pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.f).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+        out += `<path d="${d}" fill="none" stroke="${sc.color}" stroke-width="${l.k === state.scenario ? 2.8 : 1.8}" opacity="${l.k === state.scenario ? 1 : 0.65}"/>`;
+      });
+
+      const cur = computeModel(state.Q, state.f, state.scenario);
+      const cx = x(state.f), cy = y(cur.deltaNB / 1e6);
+      out += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${SCENARIOS[state.scenario].color}" stroke="#fff" stroke-width="2" data-tip="${SCENARIOS[state.scenario].label}: ΔNB = ${fmtM(cur.deltaNB, 1)} ลบ."></circle>`;
+      svg.innerHTML = out;
+      bindTooltips(svg);
+    }
+
+    function renderBreakdownSvg(cur) {
+      const svg = document.getElementById('chartBreakdown');
+      const W = 720, H = 250, pad = { t: 24, r: 20, b: 42, l: 64 };
+      const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+
+      const items = [
+        { label: 'VA เอกชน', v: cur.VA / 1e6, c: '#0F766E' },
+        { label: 'ความเสียหายไม่ทางการ', v: -cur.CeInformal / 1e6, c: '#BE123C' },
+        { label: 'ความเสียหายทางการ', v: -cur.CeFormal / 1e6, c: '#F59E0B' },
+        { label: 'กำจัดกาก+ภาครัฐ', v: -(cur.Cr + cur.Cg) / 1e6, c: '#64748B' },
+        { label: 'สุทธิ (ΔNB)', v: cur.deltaNB / 1e6, c: cur.deltaNB >= 0 ? '#15803D' : '#9F1239' }
+      ];
+
+      let minV = Math.min(0, ...items.map((i) => i.v));
+      let maxV = Math.max(0, ...items.map((i) => i.v));
+      if (minV === maxV) { minV = -20; maxV = 20; }
+      else { const sp = maxV - minV; minV -= sp * 0.14; maxV += sp * 0.16; }
+
+      const y = (v) => pad.t + pH - ((v - minV) / (maxV - minV)) * pH;
+      const y0 = y(0);
+      const colW = pW / items.length;
+      const barW = Math.min(64, colW * 0.56);
+
+      let out = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = minV + ((maxV - minV) * i) / 4;
+        const yy = y(v);
+        out += `<line x1="${pad.l}" y1="${yy}" x2="${W - pad.r}" y2="${yy}" stroke="#E2E8F0" stroke-width="1"/>`;
+        out += `<text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#64748B" class="tabular">${fmtN(v, 0)}</text>`;
+      }
+      out += `<line x1="${pad.l}" y1="${y0}" x2="${W - pad.r}" y2="${y0}" stroke="#94A3B8" stroke-width="1.3"/>`;
+
+      items.forEach((it, idx) => {
+        const cx = pad.l + colW * idx + colW / 2;
+        const top = Math.min(y(it.v), y0);
+        const h = Math.max(2, Math.abs(y(it.v) - y0));
+        const lblY = it.v >= 0 ? top - 6 : top + h + 14;
+        out += `<rect x="${cx - barW / 2}" y="${top}" width="${barW}" height="${h}" rx="6" fill="${it.c}" opacity="0.9" data-tip="${it.label}: ${it.v >= 0 ? '+' : ''}${fmtN(it.v, 2)} ลบ."></rect>`;
+        out += `<text x="${cx}" y="${lblY}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F172A" class="tabular">${it.v >= 0 ? '+' : ''}${fmtN(it.v, 1)}</text>`;
+        out += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#475569">${it.label}</text>`;
+      });
+
+      svg.innerHTML = out;
+      bindTooltips(svg);
+    }
+
+    function renderMonteCarloSvg(mc) {
+      const svg = document.getElementById('chartMonteCarlo');
+      document.getElementById('mcMean').textContent = `${fmtN(mc.mean, 1)} ลบ.`;
+      document.getElementById('mcRange').textContent = `${fmtN(mc.p5, 1)} ถึง ${fmtN(mc.p95, 1)} ลบ.`;
+      document.getElementById('mcProb').textContent = `${mc.probNeg.toFixed(1)}%`;
+
+      if (!mc.samples.length) {
+        svg.innerHTML = `<text x="360" y="120" text-anchor="middle" font-size="13" fill="#64748B">งดนำเข้า (Q = 0) — ไม่มีความผันผวน</text>`;
+        return;
+      }
+
+      const W = 720, H = 240, pad = { t: 22, r: 22, b: 36, l: 44 };
+      const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+      const minX = Math.min(...mc.samples), maxX = Math.max(...mc.samples);
+      const bins = 24, step = (maxX - minX) / bins || 1;
+      const counts = new Array(bins).fill(0);
+      mc.samples.forEach((v) => {
+        counts[Math.min(bins - 1, Math.max(0, Math.floor((v - minX) / step)))]++;
+      });
+      const maxC = Math.max(...counts, 1);
+
+      let out = '';
+      counts.forEach((c, i) => {
+        const mid = minX + step * (i + 0.5);
+        const h = (c / maxC) * pH;
+        const x = pad.l + (i * pW) / bins + 1;
+        const y = pad.t + pH - h;
+        const color = mid < 0 ? '#E11D48' : '#0F766E';
+        out += `<rect x="${x}" y="${y}" width="${Math.max(2, pW / bins - 2)}" height="${h}" rx="3" fill="${color}" opacity="0.8" data-tip="${fmtN(minX + step * i, 1)} ถึง ${fmtN(minX + step * (i + 1), 1)} ลบ. (${c} รอบ)"></rect>`;
+      });
+
+      if (minX <= 0 && maxX >= 0) {
+        const zx = pad.l + ((0 - minX) / (maxX - minX || 1)) * pW;
+        out += `<line x1="${zx}" y1="${pad.t}" x2="${zx}" y2="${H - pad.b}" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="4,4"/>`;
+      }
+
+      [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
+        const v = minX + (maxX - minX) * t;
+        out += `<text x="${pad.l + pW * t}" y="${H - 12}" text-anchor="middle" font-size="10.5" fill="#64748B" class="tabular">${fmtN(v, 0)}</text>`;
+      });
+
+      svg.innerHTML = out;
+      bindTooltips(svg);
+    }
+
+    function renderComparisonTable() {
+      const tbody = document.getElementById('scenarioTableBody');
+      tbody.innerHTML = ['ideal', 'realistic', 'adverse'].map((k) => {
+        const r = computeModel(state.Q, state.f, k);
+        const fStarTxt = state.Q === 0 || r.fStar === null ? '—' : r.fStar > 1 ? '>100%' : r.fStar < 0 ? '<0%' : `${(r.fStar * 100).toFixed(2)}%`;
+        return `
+          <tr class="${k === state.scenario ? 'bg-teal-50/50' : ''}">
+            <td class="px-3 py-2.5 font-medium text-ink">${SCENARIOS[k].label}</td>
+            <td class="tabular px-3 py-2.5 text-right">${fmtM(r.VA, 2)}</td>
+            <td class="tabular px-3 py-2.5 text-right">${fmtM(r.ES, 2)}</td>
+            <td class="tabular px-3 py-2.5 text-right">${fmtM(r.Cr, 2)}</td>
+            <td class="tabular px-3 py-2.5 text-right">${fmtM(r.Ce, 2)}</td>
+            <td class="tabular px-3 py-2.5 text-right">${fmtM(r.Cg, 2)}</td>
+            <td class="tabular px-3 py-2.5 text-right font-semibold ${r.deltaNB >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${r.deltaNB >= 0 ? '+' : ''}${fmtM(r.deltaNB, 2)}</td>
+            <td class="tabular px-3 py-2.5 text-right text-amber-700 font-medium">${fStarTxt}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. MASTER RENDER
+    // =========================================================================
+    function render() {
+      const cur = computeModel(state.Q, state.f, state.scenario);
+      const mc = runMonteCarlo(state.Q, state.f, state.mcSeed, 500);
+
+      // Sliders text
+      document.getElementById('labelQ').textContent = `${fmtN(state.Q)} ตัน/ปี`;
+      document.getElementById('labelF').textContent = `${(state.f * 100).toFixed(1)}%`;
+
+      // Scenario pill active styles
+      document.querySelectorAll('.scenario-btn').forEach((btn) => {
+        const active = btn.dataset.scenario === state.scenario;
+        btn.className = `scenario-btn rounded-full px-3 py-2 text-xs transition sm:text-sm ${
+          active ? 'bg-white font-semibold text-ink shadow-sm' : 'font-medium text-muted hover:text-ink'
+        }`;
+      });
+
+      // Balance box theme & content
+      const box = document.getElementById('balanceBox');
+      const badge = document.getElementById('statusBadge');
+      const heroNB = document.getElementById('heroDeltaNB');
+      const summary = document.getElementById('dynamicSummary');
+
+      if (state.Q === 0) {
+        box.className = 'mb-7 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center transition-colors sm:p-6';
+        badge.className = 'inline-flex items-center rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700';
+        badge.textContent = 'งดนำเข้า (ไม่มีผลกระทบเพิ่ม)';
+        heroNB.className = 'tabular mt-3 text-4xl font-bold tracking-tight text-slate-700 sm:text-5xl';
+        heroNB.innerHTML = '0.0 <span class="text-lg font-medium opacity-80">ล้านบาท/ปี</span>';
+        summary.textContent = 'เมื่อเปิดให้นำเข้า 0 ตัน/ปี จะไม่เกิดทั้งมูลค่าเพิ่มเอกชนและต้นทุนสิ่งแวดล้อมใหม่';
+      } else if (cur.deltaNB < 0) {
+        box.className = 'mb-7 rounded-2xl border border-rose-200 bg-rose-50/70 p-5 text-center transition-colors sm:p-6';
+        badge.className = 'inline-flex items-center rounded-full border border-rose-200 bg-white/90 px-3 py-1 text-xs font-semibold text-rose-700';
+        badge.textContent = 'ประเทศขาดทุนสุทธิ';
+        heroNB.className = 'tabular mt-3 text-4xl font-bold tracking-tight text-rose-700 sm:text-5xl';
+        heroNB.innerHTML = `${fmtM(cur.deltaNB, 1)} <span class="text-lg font-medium opacity-80">ล้านบาท/ปี</span>`;
+        summary.textContent = `นำเข้า ${fmtN(state.Q)} ตัน ที่ภาคทางการ ${(state.f * 100).toFixed(1)}% — เอกชนได้กำไร แต่ประเทศขาดทุนสุทธิ`;
+      } else {
+        box.className = 'mb-7 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 text-center transition-colors sm:p-6';
+        badge.className = 'inline-flex items-center rounded-full border border-emerald-200 bg-white/90 px-3 py-1 text-xs font-semibold text-emerald-700';
+        badge.textContent = 'ประเทศได้กำไรสุทธิ';
+        heroNB.className = 'tabular mt-3 text-4xl font-bold tracking-tight text-emerald-700 sm:text-5xl';
+        heroNB.innerHTML = `+${fmtM(cur.deltaNB, 1)} <span class="text-lg font-medium opacity-80">ล้านบาท/ปี</span>`;
+        summary.textContent = `นำเข้า ${fmtN(state.Q)} ตัน ที่ภาคทางการ ${(state.f * 100).toFixed(1)}% — อยู่ในเกณฑ์ปลอดภัย ประเทศได้กำไรสุทธิ`;
+      }
+
+      // Monte Carlo chip in Realistic mode
+      const mcWrap = document.getElementById('mcChipWrap');
+      if (state.scenario === 'realistic' && state.Q > 0) {
+        mcWrap.classList.remove('hidden');
+        document.getElementById('mcChipDot').className = `h-2 w-2 rounded-full ${mc.probNeg >= 20 ? 'bg-rose-500' : 'bg-emerald-500'}`;
+        document.getElementById('mcChipText').textContent = `โอกาสขาดทุนสุทธิ (Monte Carlo 500 รอบ): ${mc.probNeg.toFixed(0)}%`;
+      } else {
+        mcWrap.classList.add('hidden');
+      }
+
+      // Balance bar
+      const maxBar = Math.max(cur.benefit, cur.cost, 1);
+      document.getElementById('barBenefitVal').textContent = `${fmtM(cur.benefit, 1)} ลบ.`;
+      document.getElementById('barCostVal').textContent = `${fmtM(cur.cost, 1)} ลบ.`;
+      document.getElementById('barBenefitFill').style.width = state.Q === 0 ? '0%' : `${(cur.benefit / maxBar) * 100}%`;
+      document.getElementById('barCostFill').style.width = state.Q === 0 ? '0%' : `${(cur.cost / maxBar) * 100}%`;
+
+      // Opportunity Cost Box (15M school / 20k scholarship, 2.5M ambulance, 1M community project)
+      const oppCard = document.getElementById('oppCard');
+      if (state.Q === 0 || Math.abs(cur.deltaNB) < 1) {
+        oppCard.classList.add('hidden');
+      } else {
+        oppCard.classList.remove('hidden');
+        const isLoss = cur.deltaNB < 0;
+        const absBaht = Math.abs(cur.deltaNB);
+        const absM = absBaht / 1e6;
+        const valColor = isLoss ? 'text-rose-700' : 'text-emerald-700';
+
+        oppCard.className = `mb-8 rounded-2xl border p-5 text-center transition-colors ${
+          isLoss ? 'border-rose-200/80 bg-rose-50/40' : 'border-emerald-200/80 bg-emerald-50/40'
+        }`;
+        const oppTitle = document.getElementById('oppTitle');
+        oppTitle.className = `mb-4 text-xs font-semibold ${isLoss ? 'text-rose-800' : 'text-emerald-800'}`;
+        oppTitle.textContent = isLoss ? 'สิ่งที่ประเทศต้องจ่ายแลกไป (ค่าเสียโอกาส)' : 'มูลค่าสุทธิที่ประเทศได้เพิ่ม';
+
+        const eduVal = document.getElementById('oppEduVal');
+        const eduLbl = document.getElementById('oppEduLbl');
+        if (absM >= 15) {
+          eduVal.textContent = `~${fmtN(Math.floor(absM / 15))} แห่ง`;
+          eduLbl.textContent = 'โรงเรียนขนาดเล็ก';
+        } else {
+          eduVal.textContent = `~${fmtN(Math.max(1, Math.round(absBaht / 20000)))} ทุน`;
+          eduLbl.textContent = 'ทุนการศึกษา (20,000 บ.)';
+        }
+        eduVal.className = `tabular mt-1 text-base font-bold ${valColor}`;
+
+        const hVal = document.getElementById('oppHealthVal');
+        hVal.textContent = absM >= 2.5 ? `~${fmtN(Math.floor(absM / 2.5))} คัน` : `${fmtN(absM, 1)} ลบ.`;
+        hVal.className = `tabular mt-1 text-base font-bold ${valColor}`;
+
+        const eVal = document.getElementById('oppEnvVal');
+        eVal.textContent = absM >= 1 ? `~${fmtN(Math.floor(absM / 1))} โครงการ` : `${fmtN(absM, 2)} ลบ.`;
+        eVal.className = `tabular mt-1 text-base font-bold ${valColor}`;
+      }
+
+      // Academic Mode views
+      if (state.academicMode) {
+        document.getElementById('kpiQ').textContent = fmtN(state.Q);
+        document.getElementById('kpiF').textContent = `${(state.f * 100).toFixed(1)}%`;
+        document.getElementById('kpiVA').textContent = `${fmtM(cur.VA, 1)} ลบ.`;
+        document.getElementById('kpiCost').textContent = `${fmtM(cur.cost, 1)} ลบ.`;
+        const kpiNB = document.getElementById('kpiNB');
+        kpiNB.textContent = `${cur.deltaNB >= 0 ? '+' : ''}${fmtM(cur.deltaNB, 1)} ลบ.`;
+        kpiNB.className = `tabular mt-1 text-base font-bold ${cur.deltaNB >= 0 ? 'text-emerald-700' : 'text-rose-700'}`;
+        document.getElementById('kpiFStar').textContent =
+          state.Q === 0 || cur.fStar === null ? '—' : cur.fStar > 1 ? '>100%' : cur.fStar < 0 ? '<0%' : `${(cur.fStar * 100).toFixed(2)}%`;
+
+        renderBreakevenSvg();
+        renderBreakdownSvg(cur);
+        renderMonteCarloSvg(mc);
+        renderComparisonTable();
+      }
+    }
+
+    // =========================================================================
+    // 5. RATING BUTTONS (1–10) & SUBMISSION TO GOOGLE SHEETS
+    // =========================================================================
+    const ratingGroup = document.getElementById('ratingGroup');
+    for (let i = 1; i <= 10; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = i;
+      btn.dataset.score = i;
+      btn.className = 'rating-btn tabular rounded-xl border border-line bg-canvas py-2 text-sm font-medium text-ink transition hover:border-brand hover:text-brand';
+      btn.addEventListener('click', () => {
+        state.rating = i;
+        document.querySelectorAll('.rating-btn').forEach((b) => {
+          const active = Number(b.dataset.score) === i;
+          b.className = `rating-btn tabular rounded-xl border py-2 text-sm font-semibold transition ${
+            active
+              ? 'border-brand bg-brand text-white shadow-sm'
+              : 'border-line bg-canvas text-ink hover:border-brand hover:text-brand'
+          }`;
+        });
+      });
+      ratingGroup.appendChild(btn);
+    }
+
+    function showNotice(html, isError = false) {
+      const el = document.getElementById('submitNotice');
+      el.className = `mt-3 rounded-xl border px-4 py-3 text-xs leading-relaxed ${
+        isError
+          ? 'border-rose-200 bg-rose-50 text-rose-700'
+          : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+      }`;
+      el.innerHTML = html;
+      el.classList.remove('hidden');
+    }
+
+    document.getElementById('submitFeedbackBtn').addEventListener('click', async () => {
+      if (!state.name || !state.studentId) {
+        showNotice('กรุณาลงทะเบียนชื่อและรหัสนักศึกษาก่อนบันทึกครับ', true);
+        return;
+      }
+      if (!state.rating) {
+        showNotice('กรุณาเลือกคะแนนประเมิน 1–10 ก่อนกดบันทึกครับ', true);
+        return;
+      }
+
+      const cur = computeModel(state.Q, state.f, state.scenario);
+      const payload = {
+        name: state.name,
+        studentId: state.studentId,
+        scenario: SCENARIOS[state.scenario].label,
+        q: state.Q,
+        f: Number((state.f * 100).toFixed(1)),
+        dnb: Number((cur.deltaNB / 1e6).toFixed(2)),
+        rating: state.rating,
+        feedback: document.getElementById('feedbackInput').value.trim()
+      };
+
+      if (GOOGLE_SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') {
+        showNotice(
+          `<strong>บันทึกตัวอย่างสำเร็จ (Demo Mode)</strong> — ระบบพร้อมส่งข้อมูลของ <strong>${state.name}</strong> (คะแนน ${state.rating}/10) แล้ว<br/>หากต้องการเก็บลง Google Sheets จริง ให้นำ URL จาก Google Apps Script มาแทนที่ <code>YOUR_WEB_APP_URL_HERE</code> ที่บรรทัดบนของแท็ก <code>&lt;script&gt;</code>`
+        );
+        return;
+      }
+
+      const btn = document.getElementById('submitFeedbackBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        showNotice(`บันทึกผลของ <strong>${state.name} (${state.studentId})</strong> และคะแนนประเมิน <strong>${state.rating}/10</strong> เรียบร้อยแล้วครับ`);
+      } catch (err) {
+        showNotice('ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อหรือ URL ของ Google Apps Script ครับ', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกผลคะแนนและคำแนะนำ';
+      }
+    });
+
+    // =========================================================================
+    // 6. REGISTRATION GATE & NAVIGATION EVENTS
+    // =========================================================================
+    const gate = document.getElementById('registrationGate');
+    const appShell = document.getElementById('appShell');
+    const gateError = document.getElementById('gateError');
+
+    document.getElementById('registrationForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('gateName').value.trim();
+      const studentId = document.getElementById('gateStudentId').value.trim();
+
+      if (!name || !studentId) {
+        gateError.textContent = 'กรุณากรอกทั้งชื่อ-นามสกุล และรหัสนักศึกษาให้ครบก่อนเริ่มเล่น';
+        gateError.classList.remove('hidden');
+        return;
+      }
+
+      gateError.classList.add('hidden');
+      state.name = name;
+      state.studentId = studentId;
+      const badgeText = `${name} (${studentId})`;
+      document.getElementById('playerBadge').textContent = badgeText;
+      document.getElementById('formPlayerRef').textContent = badgeText;
+
+      gate.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      render();
+    });
+
+    document.getElementById('changePlayerBtn').addEventListener('click', () => {
+      document.getElementById('gateName').value = state.name;
+      document.getElementById('gateStudentId').value = state.studentId;
+      gateError.classList.add('hidden');
+      appShell.classList.add('hidden');
+      gate.classList.remove('hidden');
+    });
+
+    document.getElementById('toggleModeBtn').addEventListener('click', () => {
+      state.academicMode = !state.academicMode;
+      document.getElementById('simpleView').classList.toggle('hidden', state.academicMode);
+      document.getElementById('academicView').classList.toggle('hidden', !state.academicMode);
+      document.getElementById('toggleModeText').textContent = state.academicMode ? 'กลับหน้าเล่นง่าย' : 'ดูรายละเอียดวิชาการ';
+      appShell.classList.toggle('max-w-5xl', state.academicMode);
+      appShell.classList.toggle('max-w-3xl', !state.academicMode);
+      render();
+    });
+
+    document.querySelectorAll('.scenario-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.scenario = btn.dataset.scenario;
+        render();
+      });
+    });
+
+    document.getElementById('sliderQ').addEventListener('input', (e) => {
+      state.Q = Number(e.target.value);
+      render();
+    });
+
+    document.getElementById('sliderF').addEventListener('input', (e) => {
+      state.f = Number(e.target.value) / 100;
+      render();
+    });
+
+    document.getElementById('resimMcBtn').addEventListener('click', () => {
+      state.mcSeed = (state.mcSeed + 7919) % 100000000;
+      render();
+    });
+
+    // Initial background render
+    render();
+  </script>
+</body>
+</html>
